@@ -372,6 +372,34 @@ require("lazy").setup({
 		},
 		version = "^1.0.0", -- optional: only update when a new 1.x version is released
 	},
+	{
+		-- PICO-8 syntax highlighting and filetype detection
+		"Bakudankun/PICO-8.vim",
+		ft = "pico8",
+		lazy = true,
+		config = function()
+			vim.g.pico8_config = {
+				use_keymap = 0, -- disable the keymap (0 means false)
+				-- You can set other options here too, e.g.:
+				-- colorize_graphics = 1,
+				-- imitate_console = 1,
+				-- pico8_path = "pico8",
+				-- pico8_args = "",
+			}
+		end,
+	},
+
+	{
+		-- PICO-8 LSP server (language server protocol)
+		"mason-org/mason-registry",
+		dependencies = {
+			"williamboman/mason.nvim",
+			"williamboman/mason-lspconfig.nvim",
+		},
+		config = function()
+			-- This will be handled by the existing Mason setup in your config
+		end,
+	},
 
 	-- LSP Plugins
 	{
@@ -598,6 +626,18 @@ require("lazy").setup({
 					mason = false,
 					autostart = false,
 				},
+				pico8_ls = {
+					settings = {
+						pico8 = {
+							-- Set to your PICO-8 version (check with `pico8 -version`)
+							version = "24.0",
+							-- Enable syntax checking and completion
+							lint = true,
+							completion = true,
+						},
+					},
+				},
+				helm_ls = {},
 				-- gopls = {},
 				-- pyright = {},
 				-- rust_analyzer = {},
@@ -637,10 +677,10 @@ require("lazy").setup({
 								pylsp_mypy = {
 									enabled = true,
 								},
-								-- pycodestyle = {
-								-- 	enabled = true,
-								-- 	lineLength = 99,
-								-- },
+								pycodestyle = {
+									enabled = false,
+									lineLength = 100,
+								},
 								flake8 = {
 									enabled = true,
 									extendIgnore = { "E203", "S101", "WPS218" },
@@ -1230,14 +1270,6 @@ require("lazy").setup({
 					},
 				},
 			},
-			{
-				-- Make sure to set this up properly if you have lazy=true
-				"MeanderingProgrammer/render-markdown.nvim",
-				opts = {
-					file_types = { "markdown", "Avante" },
-				},
-				ft = { "markdown", "Avante" },
-			},
 		},
 	},
 	-- {
@@ -1257,6 +1289,15 @@ require("lazy").setup({
 			"nvim-treesitter/nvim-treesitter",
 		},
 		opts = { adapters = { "neotest-python" } },
+	},
+	{
+		"nvim-flutter/flutter-tools.nvim",
+		lazy = false,
+		dependencies = {
+			"nvim-lua/plenary.nvim",
+			"stevearc/dressing.nvim", -- optional for vim.ui.select
+		},
+		config = true,
 	},
 	-- The following comments only work if you have downloaded the kickstart repo, not just copy pasted the
 	-- init.lua. If you want these files, they are in the repository, so you can just download them and
@@ -1307,6 +1348,106 @@ require("lazy").setup({
 })
 -- In your keybindings config (e.g., after/plugin/conjure.lua)
 vim.keymap.set("n", "<leader>er", "<Plug>(conjure-eval-root-form)", { desc = "Conjure: Eval root form" })
+
+vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
+	pattern = { "*.p8", "*.p8.png" },
+	command = "set filetype=pico8",
+	group = vim.api.nvim_create_augroup("pico8_filetype", { clear = true }),
+})
+
+vim.api.nvim_create_autocmd({ "FileType" }, {
+	pattern = "pico8",
+	callback = function()
+		-- PICO-8 specific settings
+		vim.opt_local.tabstop = 2
+		vim.opt_local.shiftwidth = 2
+		vim.opt_local.expandtab = true
+		vim.opt_local.textwidth = 120
+
+		-- Keybindings for PICO-8 development
+		local opts = { noremap = true, silent = true, buffer = true }
+
+		-- Run current cart with PICO-8 using macOS open command (BEST METHOD)
+		vim.keymap.set("n", "<leader>pr", function()
+			local current_file = vim.fn.expand("%:p")
+			vim.cmd(string.format('!open -a /Applications/PICO-8.app --args "%s"', current_file))
+		end, opts)
+
+		-- Alternative: Export cart to HTML using open command
+		vim.keymap.set("n", "<leader>pe", function()
+			local current_file = vim.fn.expand("%:p")
+			local html_file = vim.fn.expand("%:p:r") .. ".html"
+			vim.cmd(
+				string.format('!open -a /Applications/PICO-8.app --args -export "%s" "%s"', html_file, current_file)
+			)
+		end, opts)
+
+		-- Open PICO-8 manual
+		vim.keymap.set("n", "<leader>ph", function()
+			vim.cmd("!open -a /Applications/PICO-8.app --args -manual")
+		end, opts)
+
+		-- Set comment format for PICO-8
+		vim.bo.commentstring = "-- %s"
+	end,
+	group = vim.api.nvim_create_augroup("pico8_settings", { clear = true }),
+})
+
+-- PICO-8 specific keybindings and settings
+vim.api.nvim_create_autocmd("FileType", {
+	pattern = "pico8",
+	callback = function()
+		-- PICO-8 specific settings
+		vim.opt_local.tabstop = 2
+		vim.opt_local.shiftwidth = 2
+		vim.opt_local.expandtab = true
+		vim.opt_local.textwidth = 120
+
+		-- Keybindings for PICO-8 development
+		local opts = { noremap = true, silent = true, buffer = true }
+
+		-- Run current cart with PICO-8 using macOS open command (CORRECTED)
+		vim.keymap.set("n", "<leader>pr", function()
+			local current_file = vim.fn.expand("%:p")
+			-- Use open command with proper quoting for spaces in paths
+			vim.cmd(string.format('!open -a "/Applications/PICO-8.app" --args -run "%s"', current_file))
+		end, opts)
+
+		-- Export cart to HTML
+		vim.keymap.set("n", "<leader>pe", function()
+			local current_file = vim.fn.expand("%:p")
+			local html_file = vim.fn.expand("%:p:r") .. ".html"
+			vim.cmd(
+				string.format('!open -a "/Applications/PICO-8.app" --args -export "%s" "%s"', html_file, current_file)
+			)
+		end, opts)
+
+		-- Export to binary ROM format for Miyoo Mini
+		vim.keymap.set("n", "<leader>pb", function()
+			local current_file = vim.fn.expand("%:p")
+			local rom_file = vim.fn.expand("%:p:r") .. ".p8.rom"
+			vim.cmd(
+				string.format('!open -a "/Applications/PICO-8.app" --args -export "%s" "%s"', rom_file, current_file)
+			)
+		end, opts)
+
+		-- Open PICO-8 manual
+		vim.keymap.set("n", "<leader>ph", function()
+			vim.cmd('!open -a "/Applications/PICO-8.app" --args -manual')
+		end, opts)
+
+		-- Set comment format for PICO-8
+		vim.bo.commentstring = "-- %s"
+	end,
+	group = vim.api.nvim_create_augroup("pico8_settings", { clear = true }),
+})
+
+-- PICO-8 file type detection (CORRECTED - use table for events)
+vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
+	pattern = { "*.p8", "*.p8.png" },
+	command = "set filetype=pico8",
+	group = vim.api.nvim_create_augroup("pico8_filetype", { clear = true }),
+})
 
 -- Term Toggle Function
 local term_buf = nil
