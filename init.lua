@@ -306,6 +306,11 @@ require("lazy").setup({
 				--   },
 				-- },
 				-- pickers = {}
+				defaults = {
+					preview = {
+						treesitter = false, -- fix for Treesitter 0.10.1+
+					},
+				},
 				extensions = {
 					["ui-select"] = {
 						require("telescope.themes").get_dropdown(),
@@ -962,7 +967,9 @@ require("lazy").setup({
 	{ -- Highlight, edit, and navigate code
 		"nvim-treesitter/nvim-treesitter",
 		build = ":TSUpdate",
-		main = "nvim-treesitter.configs", -- Sets main module to use for opts
+		lazy = false,
+		branch = "main",
+		main = "nvim-treesitter.config", -- Sets main module to use for opts
 		-- [[ Configure Treesitter ]] See `:help nvim-treesitter`
 		opts = {
 			ensure_installed = {
@@ -1165,9 +1172,9 @@ require("lazy").setup({
 					name = "Launch Elastic tests",
 					module = "pytest",
 					cwd = "${workspaceFolder}/src",
-					-- args = { "tests/unit/test_document_processor.py" },
+					args = { "tests/unit/test_general_prompt.py" },
 					console = "integratedTerminal",
-					justMyCode = false,
+					-- justMyCode = false,
 				})
 			end, {
 				noremap = true,
@@ -1286,7 +1293,7 @@ require("lazy").setup({
 			"nvim-neotest/neotest-python",
 			"nvim-lua/plenary.nvim",
 			"antoinemadec/FixCursorHold.nvim",
-			"nvim-treesitter/nvim-treesitter",
+			-- "nvim-treesitter/nvim-treesitter",
 		},
 		opts = { adapters = { "neotest-python" } },
 	},
@@ -1502,5 +1509,11 @@ map("n", "<A-8>", "<Cmd>BufferGoto 8<CR>", opts)
 map("n", "<A-9>", "<Cmd>BufferGoto 9<CR>", opts)
 map("n", "<A-0>", "<Cmd>BufferLast<CR>", opts)
 
+vim.api.nvim_create_autocmd("FileType", {
+	pattern = "python",
+	callback = function()
+		pcall(vim.treesitter.start) -- Start treesitter for the buffer
+	end,
+})
 -- The line beneath this is called `modeline`. See `:help modeline`
 -- vim: ts=2 sts=2 sw=2 et
